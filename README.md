@@ -1,8 +1,8 @@
 # Collaborative Sync Engine
 
-Phase 2 adds the Next.js interface for Folio. Login, registration and documents
-use the versioned API. The backend is scheduled for later phases. Without it,
-valid submissions and document requests show an error. No local accounts are created.
+Phase 3 adds the Fastify service foundation to Folio. The API currently exposes
+only internal health checks. Account and document operations are unavailable
+until their routes are implemented.
 
 ## Set up a clone
 
@@ -31,7 +31,29 @@ For a standalone preview run `pnpm build` then
 Production expects same-origin API routing at the reverse proxy.
 Set APP_ORIGIN to the public HTTPS origin behind TLS termination.
 
-## Verify Phases 1 and 2
+## Run the API locally
+
+From the repository root, build the API and start it using the example development settings.
+
+```sh
+pnpm --filter @sync/api build
+node --env-file=.env.example apps/api/dist/main.js
+```
+
+The development listener uses loopback. In production, supply the environment
+through the deployment system and keep the service on the private network.
+Only expose /api/v1 through the production reverse proxy.
+
+```sh
+curl -i http://127.0.0.1:4000/healthz
+curl -i http://127.0.0.1:4000/readyz
+```
+
+Liveness returns 200. Readiness returns 503 until a database check is wired.
+Redis state is informational. See [API decisions](docs/decisions/003-api.md).
+Stop with Ctrl+C or SIGTERM.
+
+## Verify Phases 1–3
 
 ```sh
 pnpm build
@@ -47,8 +69,8 @@ pnpm test:phase2
 - The build compiles the server applications and shared packages to their local
   `dist/` directories. Next.js builds a standalone server and copies its static assets.
 - Type checking also covers test files and the Vitest configuration without emitting test code.
-- Vitest has nine workspace projects. Web and server-kit have unit tests.
-  Run `pnpm test --project packages/server-kit` to select it.
+- Vitest has nine workspace projects. API, web and server-kit have tests.
+  Run `pnpm test --project apps/api` for the API suite.
 - Expect one Yjs version, 13.6.33. The workspace override keeps the dependency graph consistent.
 - Gitleaks checks all local Git refs and the working directory with redacted output.
   Run it before committing. A finding exits with an error. Investigate locally and rotate
