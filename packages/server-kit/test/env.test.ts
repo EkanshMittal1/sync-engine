@@ -40,3 +40,38 @@ it('exits with readable keys and no secret values', () => {
   expect(child.stderr).toContain('Invalid environment variables DATABASE_URL')
   expect(child.stderr).not.toContain('do-not-print-me')
 })
+
+it('accepts OS variables and returns only server configuration', () => {
+  const env = loadEnv(serverEnv, { ...sample, PATH: '/usr/bin', HOME: '/home/test' })
+  expect(env).not.toHaveProperty('PATH')
+  expect(env).not.toHaveProperty('HOME')
+})
+
+it.each(['DATABASE_URL', 'REDIS_URL', 'APP_ORIGIN', 'NODE_ENV', 'TRUST_PROXY_CIDR'])(
+  'rejects missing %s',
+  (key) => {
+    expect(() => loadEnv(serverEnv, { ...sample, [key]: undefined })).toThrow(key)
+  },
+)
+
+it.each(['0', '65536', '4000.5'])('rejects invalid port %s', (API_PORT) => {
+  expect(() => loadEnv(serverEnv, { ...sample, API_PORT })).toThrow('API_PORT')
+})
+
+it.each(['::/0', '::1/129', '::1/-1'])('rejects unsafe or invalid IPv6 range %s', (range) => {
+  expect(() => loadEnv(serverEnv, { ...sample, TRUST_PROXY_CIDR: range })).toThrow(
+    'TRUST_PROXY_CIDR',
+  )
+})
+
+it('accepts a restricted IPv6 proxy range', () => {
+  const range = 'fd00::/64'
+  expect(loadEnv(serverEnv, { ...sample, TRUST_PROXY_CIDR: range }).TRUST_PROXY_CIDR).toBe(range)
+})
+
+it('reports all invalid keys without disclosing connection strings', () => {
+  const invalid = { ...sample, DATABASE_URL: 'invalid-db', REDIS_URL: 'invalid-redis' }
+  expect(() => loadEnv(serverEnv, invalid)).toThrow(
+    /^Invalid environment variables DATABASE_URL, REDIS_URL$/,
+  )
+})

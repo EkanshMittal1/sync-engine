@@ -10,11 +10,12 @@
     "dev": "pnpm -r --parallel dev",
     "build": "tsc -b && pnpm --filter @sync/web build",
     "lint": "eslint .",
-    "typecheck": "tsc -b && tsc --noEmit -p apps/web",
-    "test": "vitest run packages apps",
+    "typecheck": "tsc -b && tsc --noEmit -p apps/web && tsc -p tsconfig.test.json",
+    "test": "vitest run --config vitest.unit.config.ts",
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test tests/e2e",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "scan:secrets": "gitleaks git --redact --log-opts=--all && gitleaks dir --redact ."
   },
   "devDependencies": {
     "typescript": "6.0.3",
@@ -23,11 +24,11 @@
     "prettier": "3.10.3",
     "vitest": "5.1.2",
     "tsx": "4.23.16",
-    "@types/node": "26",
+    "@types/node": "26.6.12",
     "@playwright/test": "1.66.1",
     "testcontainers": "12.2.4",
     "@testcontainers/postgresql": "12.2.4",
     "supertest": "7.3.2",
-    "@types/supertest": "6"
+    "@types/supertest": "6.0.3"
   }
 }

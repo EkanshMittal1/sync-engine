@@ -1,44 +1,63 @@
-# Collaborative Sync Engine • Phase 1 of 23
+# Collaborative Sync Engine
 
-This checkpoint sets up a TypeScript workspace for three apps and six shared packages. The only application logic so far is the server environment validator. No database, Redis, Docker or credentials are needed for these checks.
+Phase 1 of 23 establishes the TypeScript workspace for a real-time collaborative editor.
+The server configuration validator is implemented. The applications have empty entry points.
+No running database, Redis instance, browser, or credentials are needed for this checkpoint.
 
-## Open in VS Code
+## Set up a clone
 
-1. Extract the ZIP. Open the **sync-engine** folder with **File → Open Folder**. You should see package.json and pnpm-workspace.yaml at the top level.
-2. Install Node.js 26 if needed. Open **Terminal → New Terminal** and check that `node -v` starts with v26.
-3. Run each line below from that folder. Skip the first line if `pnpm -v` already shows 12.31.0.
+From the repository root, use Node.js 26 (see `.nvmrc`) and pnpm 12.31.0.
+Install [Gitleaks 8.24.3](https://github.com/gitleaks/gitleaks/releases/tag/v8.24.3)
+for your platform, verify the archive against the release checksums, and put the
+`gitleaks` executable on your PATH.
 
 ```sh
+node --version
 npm install -g pnpm@12.31.0
+pnpm --version
+gitleaks version
 pnpm install --frozen-lockfile --strict-peer-dependencies
+```
+
+## Verify Phase 1
+
+```sh
 pnpm build
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm why -r yjs
+pnpm scan:secrets
 ```
 
-The install needs internet access. Expect 10 passing tests and a single Yjs version, 13.6.33. The compiler creates dist folders. If VS Code asks which TypeScript to use, select the workspace version. The suggested VS Code extensions are optional.
+- The build compiles the server applications and shared packages to their local
+  `dist/` directories. The web workspace runs a no-output TypeScript check.
+- Type checking also covers test files and the Vitest configuration without emitting test code.
+- Vitest has nine workspace projects. Only server-kit currently has tests.
+  Run `pnpm test --project packages/server-kit` to select it.
+- Expect one Yjs version, 13.6.33. The workspace override keeps the dependency graph consistent.
+- Gitleaks checks all local Git refs and the working directory with redacted output.
+  Run it before committing. A finding exits with an error. Investigate locally and rotate
+  any exposed credentials. Generated output and installed dependencies are excluded.
+- Development, integration and end-to-end commands are reserved for later phases.
 
-## Read the code in this order
+## Workspace map
 
-- **pnpm-workspace.yaml** tells pnpm where to find the apps and packages and pins Yjs across them.
-- **tsconfig.base.json** defines strict compiler rules. **tsconfig.json** connects the server projects. The web project uses bundler resolution.
-- **.env.example** shows the configuration keys. Tests read this example directly. Leave it unchanged and never put real credentials there.
-- **packages/server-kit/src/env.ts** checks environment values before a server can start. It reports invalid keys without echoing secrets.
-- **packages/server-kit/test/env.test.ts** exercises malformed URLs, ports, cookie settings, proxy ranges and process exit. Try tracing the test for an invalid database URL through loadEnv.
-- **docs/decisions/001-tooling.md** explains the ESLint 9 compatibility fallback.
+| Directory              | Responsibility                 |
+| ---------------------- | ------------------------------ |
+| apps/web               | Browser editor                 |
+| apps/api               | REST API                       |
+| apps/sync              | WebSocket synchronization      |
+| packages/protocol      | Message formats                |
+| packages/schemas       | Shared validation              |
+| packages/db            | PostgreSQL access              |
+| packages/auth          | Authentication and permissions |
+| packages/server-kit    | Shared server utilities        |
+| packages/editor-schema | Editor configuration           |
 
-The other package entry points are intentionally empty. There is no page to open yet. The dev, integration and browser test scripts are reserved for later phases.
+Start with [environment validation](packages/server-kit/src/env.ts) and its
+[tests](packages/server-kit/test/env.test.ts). The tests read the tracked
+`.env.example` directly. Keep real values out of that file and out of Git.
 
-## Keep a local checkpoint
-
-If you want Git history, run these commands from the extracted folder after the checks pass.
-
-```sh
-git init
-git add .
-git commit -m "Phase 1: TypeScript workspace and environment tests"
-```
-
-Phase 2 will add the Next.js pages. Keep this folder for the next step.
+See the decisions on [tooling](docs/decisions/001-tooling.md) and
+[environment validation](docs/decisions/002-environment.md).

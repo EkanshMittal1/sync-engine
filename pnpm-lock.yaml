@@ -195,10 +195,10 @@ importers:
         specifier: 12.2.4
         version: 12.2.4(bare-buffer@3.7.4)(supports-color@7.2.0)
       '@types/node':
-        specifier: '26'
+        specifier: 26.6.12
         version: 26.6.12
       '@types/supertest':
-        specifier: '6'
+        specifier: 6.0.3
         version: 6.0.3
       eslint:
         specifier: 9.39.4
@@ -287,9 +287,6 @@ importers:
       '@sync/server-kit':
         specifier: workspace:*
         version: link:../../packages/server-kit
-      '@types/ws':
-        specifier: 8.18.2
-        version: 8.18.2
       lib0:
         specifier: 0.2.121
         version: 0.2.121
@@ -302,6 +299,10 @@ importers:
       yjs:
         specifier: 13.6.33
         version: 13.6.33
+    devDependencies:
+      '@types/ws':
+        specifier: 8.18.2
+        version: 8.18.2
 
   apps/web:
     dependencies:
@@ -338,15 +339,6 @@ importers:
       '@tiptap/y-tiptap':
         specifier: 3.3.3
         version: 3.3.3(prosemirror-model@1.26.0)(prosemirror-state@1.4.4)(prosemirror-view@1.45.0)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
-      '@types/react':
-        specifier: '19'
-        version: 19.3.4
-      '@types/react-dom':
-        specifier: '19'
-        version: 19.3.0(@types/react@19.3.4)
-      eslint-config-next:
-        specifier: 16.5.3
-        version: 16.5.3(@typescript-eslint/parser@8.77.0(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       lib0:
         specifier: 0.2.121
         version: 0.2.121
@@ -374,6 +366,16 @@ importers:
       zustand:
         specifier: 5.1.1
         version: 5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      eslint-config-next:
+        specifier: 16.5.3
+        version: 16.5.3(@typescript-eslint/parser@8.77.0(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
 
   packages/auth:
     dependencies:
