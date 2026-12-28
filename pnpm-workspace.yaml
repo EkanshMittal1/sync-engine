@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+overrides:
+  yjs: 13.6.33
+allowBuilds:
+  cpu-features: false
+  ssh2: false
+  argon2: true
+  esbuild: true
+  sharp: true
+  '@prisma/engines': true
+  prisma: true
+  unrs-resolver: true
+  protobufjs: true
+networkConcurrency: 40

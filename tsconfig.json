@@ -1,0 +1,29 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/protocol"
+    },
+    {
+      "path": "packages/schemas"
+    },
+    {
+      "path": "packages/server-kit"
+    },
+    {
+      "path": "packages/db"
+    },
+    {
+      "path": "packages/auth"
+    },
+    {
+      "path": "packages/editor-schema"
+    },
+    {
+      "path": "apps/api"
+    },
+    {
+      "path": "apps/sync"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@sync/db",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "prisma": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "pg": "8.23.1"
+  },
+  "exports": "./dist/index.js",
+  "files": [
+    "dist"
+  ]
+}

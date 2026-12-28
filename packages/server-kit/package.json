@@ -1,0 +1,19 @@
+{
+  "name": "@sync/server-kit",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "zod": "4.6.7",
+    "ioredis": "6.2.0",
+    "pino": "10.4.0",
+    "@prometheus-io/client": "0.16.1"
+  },
+  "exports": "./dist/index.js",
+  "files": [
+    "dist"
+  ]
+}

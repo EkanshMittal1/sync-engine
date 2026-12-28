@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/build.tsbuildinfo"
+  },
+  "include": ["src/**/*"],
+  "references": [
+    {
+      "path": "../../packages/protocol"
+    },
+    {
+      "path": "../../packages/schemas"
+    },
+    {
+      "path": "../../packages/server-kit"
+    },
+    {
+      "path": "../../packages/db"
+    },
+    {
+      "path": "../../packages/auth"
+    },
+    {
+      "path": "../../packages/editor-schema"
+    }
+  ]
+}
