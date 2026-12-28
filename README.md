@@ -1,6 +1,6 @@
 # Collaborative Sync Engine
 
-Phase 3 adds the Fastify service foundation to Folio. The API currently exposes
+Phase 4 adds PostgreSQL 18, Prisma and transactional Yjs persistence to Folio. The API currently exposes
 only internal health checks. Account and document operations are unavailable
 until their routes are implemented.
 
@@ -31,13 +31,27 @@ For a standalone preview run `pnpm build` then
 Production expects same-origin API routing at the reverse proxy.
 Set APP_ORIGIN to the public HTTPS origin behind TLS termination.
 
-## Run the API locally
+## Run PostgreSQL and the API locally
 
-From the repository root, build the API and start it using the example development settings.
+Use Docker Desktop with the local Linux context. Run the following once before
+creating the database volume. The script creates independent random credentials
+in a private environment file outside the repository and refuses overwrites.
 
 ```sh
+node infra/scripts/init-local.mjs
+```
+
+From the repository root in Bash, start the isolated database and deploy migrations.
+The project uses loopback port 55432. The PostgreSQL entrypoint runs roles.sql only
+when initializing empty storage. Keep the environment file for this volume.
+
+```sh
+settings="$HOME/.config/folio-sync-engine/.env.phase4"
+docker compose --env-file "$settings" -f infra/compose.test.yaml up -d --wait
+pnpm db:generate
 pnpm --filter @sync/api build
-node --env-file=.env.example apps/api/dist/main.js
+( source "$settings"; DATABASE_URL="$MIGRATION_DATABASE_URL" pnpm --filter @sync/db exec prisma migrate deploy )
+( source "$settings"; DATABASE_URL="$DATABASE_URL" node --env-file=.env.example apps/api/dist/main.js )
 ```
 
 The development listener uses loopback. In production, supply the environment
@@ -49,17 +63,21 @@ curl -i http://127.0.0.1:4000/healthz
 curl -i http://127.0.0.1:4000/readyz
 ```
 
-Liveness returns 200. Readiness returns 503 until a database check is wired.
+Liveness returns 200. Readiness returns 200 with a reachable database and 503 otherwise.
 Redis state is informational. See [API decisions](docs/decisions/003-api.md).
 Stop with Ctrl+C or SIGTERM.
 
-## Verify Phases 1–3
+To stop only this PostgreSQL service and keep the data, run
+`docker compose --env-file "$settings" -f infra/compose.test.yaml stop postgres`.
+
+## Verify Phases 1–4
 
 ```sh
 pnpm build
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm test:integration
 pnpm why -r yjs
 pnpm scan:secrets
 pnpm exec playwright install chromium --only-shell
@@ -77,7 +95,10 @@ pnpm test:phase2
   any exposed credentials. Generated output and installed dependencies are excluded.
 - The Phase 2 Chromium suite starts the built server on 127.0.0.1:3172.
   Browser tests intercept API calls to exercise contracts without a backend.
-  Full integration and end-to-end commands are reserved for later phases.
+  End-to-end workflows require later application routes.
+- Integration tests use the active Docker context and disposable PostgreSQL 18
+  storage. They do not use the local Compose database or its credentials.
+  See [database decisions](docs/decisions/004-database.md).
 
 ## Workspace map
 

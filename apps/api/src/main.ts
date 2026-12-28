@@ -1,9 +1,14 @@
+import { createDb, databaseReady } from '@sync/db'
 import { createLogger, loadEnv, serverEnv } from '@sync/server-kit'
 import { buildApp } from './app.js'
 
 const env = loadEnv(serverEnv)
 const logger = createLogger(env.LOG_LEVEL)
-const app = buildApp({ env, logger })
+const db = createDb(env.DATABASE_URL, env.DB_POOL_MAX)
+const app = buildApp({ env, logger, checks: { database: () => databaseReady(db) } })
+app.addHook('onClose', async () => {
+  await db.$disconnect()
+})
 
 let closing = false
 async function shutdown() {

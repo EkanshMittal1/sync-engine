@@ -6,6 +6,8 @@
     "jsx": "react-jsx"
   },
   "include": [
+    "tests/integration/**/*.ts",
+    "packages/db/prisma.config.ts",
     "apps/*/test/**/*",
     "packages/*/test/**/*",
     "vitest.unit.config.ts",

@@ -1,0 +1,19 @@
+\set ON_ERROR_STOP on
+\getenv migration_password MIGRATOR_PASSWORD
+\getenv app_password APP_PASSWORD
+BEGIN;
+CREATE ROLE migrator LOGIN PASSWORD :'migration_password';
+CREATE ROLE app LOGIN PASSWORD :'app_password';
+REVOKE ALL ON DATABASE :"DBNAME" FROM PUBLIC;
+GRANT CONNECT ON DATABASE :"DBNAME" TO migrator, app;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+ALTER SCHEMA public OWNER TO migrator;
+GRANT USAGE ON SCHEMA public TO app;
+ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app;
+ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA public
+  GRANT USAGE ON SEQUENCES TO app;
+ALTER ROLE app SET statement_timeout = '10s';
+ALTER ROLE app SET lock_timeout = '5s';
+ALTER ROLE app SET idle_in_transaction_session_timeout = '15s';
+COMMIT;

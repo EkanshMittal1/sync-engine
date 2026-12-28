@@ -11,3 +11,4 @@ playwright-report/
 *.pem
 *.key
 .git
+packages/db/src/generated/

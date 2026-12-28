@@ -1,0 +1,137 @@
+generator client {
+  provider            = "prisma-client"
+  importFileExtension = "js"
+  output              = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum RevisionKind {
+  AUTO
+  MANUAL
+  PRE_RESTORE
+}
+
+model User {
+  id           String             @id @default(uuid()) @db.Uuid
+  email        String             @unique @db.VarChar(254)
+  displayName  String             @map("display_name") @db.VarChar(60)
+  passwordHash String             @map("password_hash")
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions     Session[]
+  memberships  DocumentMember[]
+  updates      DocumentUpdate[]
+  revisions    DocumentRevision[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  Bytes    @unique @map("token_hash")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  userAgent  String?  @map("user_agent") @db.VarChar(256)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Document {
+  id            String             @id @default(uuid()) @db.Uuid
+  title         String             @db.VarChar(200)
+  headSeq       BigInt             @default(0) @map("head_seq")
+  stateBytes    Int                @default(0) @map("state_bytes")
+  schemaVersion Int                @default(1) @map("schema_version")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(3)
+  members       DocumentMember[]
+  state         DocumentState?
+  updates       DocumentUpdate[]
+  revisions     DocumentRevision[]
+
+  @@index([deletedAt])
+  @@map("documents")
+}
+
+model DocumentMember {
+  documentId String   @map("document_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  role       Role
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, userId])
+  @@index([userId])
+  @@map("document_members")
+}
+
+model DocumentState {
+  documentId String   @id @map("document_id") @db.Uuid
+  state      Bytes
+  uptoSeq    BigInt   @map("upto_seq")
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_state")
+}
+
+model DocumentUpdate {
+  documentId String   @map("document_id") @db.Uuid
+  seq        BigInt
+  data       Bytes
+  actorId    String?  @map("actor_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@id([documentId, seq])
+  @@index([actorId])
+  @@map("document_updates")
+}
+
+model DocumentRevision {
+  id          String       @id @default(uuid()) @db.Uuid
+  documentId  String       @map("document_id") @db.Uuid
+  seq         BigInt
+  state       Bytes
+  kind        RevisionKind
+  label       String?      @db.VarChar(100)
+  createdById String?      @map("created_by_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  document    Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([documentId, createdAt(sort: Desc)])
+  @@index([createdById])
+  @@map("document_revisions")
+}
+
+model AuditEvent {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @map("actor_id") @db.Uuid
+  documentId String?  @map("document_id") @db.Uuid
+  action     String   @db.VarChar(64)
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([documentId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_events")
+}
