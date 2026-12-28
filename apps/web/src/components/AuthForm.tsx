@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type SubmitEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { LoginBody, RegisterBody } from '@sync/schemas'
 import { api, ApiError } from '../lib/api'
 import { Brand } from './Brand'
@@ -31,6 +31,20 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  useEffect(() => {
+    let active = true
+    api.auth.me().then(
+      () => {
+        if (active) window.location.replace('/documents')
+      },
+      () => {
+        /* Public forms remain usable without a session. */
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [])
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -68,7 +82,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true)
     try {
       await authenticate(result.data)
-      window.location.assign('/documents')
+      window.location.replace('/documents')
     } catch (error) {
       setMessage(failure(error))
       setBusy(false)

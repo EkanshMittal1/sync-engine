@@ -1,8 +1,8 @@
 # Collaborative Sync Engine
 
-Phase 4 adds PostgreSQL 18, Prisma and transactional Yjs persistence to Folio. The API currently exposes
-only internal health checks. Account and document operations are unavailable
-until their routes are implemented.
+Phase 5 connects the Folio account forms to the Fastify API and PostgreSQL.
+Registration, login, current sessions and both sign-out actions are available.
+Document access remains unavailable until the document routes are implemented.
 
 ## Set up a clone
 
@@ -23,7 +23,7 @@ pnpm install --frozen-lockfile --strict-peer-dependencies
 
 Run `pnpm --filter @sync/web dev` and open http://localhost:3000/login.
 The other routes are `/register` and `/documents`. Development forwards `/api/*`
-to localhost:4000. Set NEXT_PUBLIC_WS_URL in development to override the
+to 127.0.0.1:4000. Use localhost:3000 in the browser to match APP_ORIGIN. Set NEXT_PUBLIC_WS_URL in development to override the
 default ws://localhost:4001 CSP origin.
 
 For a standalone preview run `pnpm build` then
@@ -70,7 +70,19 @@ Stop with Ctrl+C or SIGTERM.
 To stop only this PostgreSQL service and keep the data, run
 `docker compose --env-file "$settings" -f infra/compose.test.yaml stop postgres`.
 
-## Verify Phases 1–4
+## Verify authentication manually
+
+Start the API and web development server in separate terminals as described above.
+Visit http://localhost:3000/register and use a new address and a 12–128 character
+password. Check that your display name survives a refresh on /documents.
+In a private window sign in with the same account. Sign out of one window and
+refresh the other to confirm it remains signed in. Sign back in and choose
+**Sign out everywhere**. Refresh either window to verify redirection to /login.
+
+The API uses an HttpOnly session cookie. Use the browser's cookie inspector to check
+attributes without copying the value. See [authentication decisions](docs/decisions/005-auth.md).
+
+## Verify Phases 1–5
 
 ```sh
 pnpm build
@@ -82,12 +94,13 @@ pnpm why -r yjs
 pnpm scan:secrets
 pnpm exec playwright install chromium --only-shell
 pnpm test:phase2
+pnpm test:phase5
 ```
 
 - The build compiles the server applications and shared packages to their local
   `dist/` directories. Next.js builds a standalone server and copies its static assets.
 - Type checking also covers test files and the Vitest configuration without emitting test code.
-- Vitest has nine workspace projects. API, web and server-kit have tests.
+- Vitest has nine workspace projects. API, auth, web and server-kit have tests.
   Run `pnpm test --project apps/api` for the API suite.
 - Expect one Yjs version, 13.6.33. The workspace override keeps the dependency graph consistent.
 - Gitleaks checks all local Git refs and the working directory with redacted output.
@@ -95,7 +108,9 @@ pnpm test:phase2
   any exposed credentials. Generated output and installed dependencies are excluded.
 - The Phase 2 Chromium suite starts the built server on 127.0.0.1:3172.
   Browser tests intercept API calls to exercise contracts without a backend.
-  End-to-end workflows require later application routes.
+- The Phase 5 Chromium suite uses Next.js on 127.0.0.1:3175, Fastify on
+  127.0.0.1:4175 and a dedicated PostgreSQL 18 Testcontainer. No API requests
+  are intercepted. Run after the regular build and with Docker available.
 - Integration tests use the active Docker context and disposable PostgreSQL 18
   storage. They do not use the local Compose database or its credentials.
   See [database decisions](docs/decisions/004-database.md).

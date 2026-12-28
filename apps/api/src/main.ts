@@ -5,7 +5,7 @@ import { buildApp } from './app.js'
 const env = loadEnv(serverEnv)
 const logger = createLogger(env.LOG_LEVEL)
 const db = createDb(env.DATABASE_URL, env.DB_POOL_MAX)
-const app = buildApp({ env, logger, checks: { database: () => databaseReady(db) } })
+const app = buildApp({ db, env, logger, checks: { database: () => databaseReady(db) } })
 app.addHook('onClose', async () => {
   await db.$disconnect()
 })

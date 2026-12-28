@@ -10,3 +10,7 @@ export function createUser(
 export function findUserByEmail(db: Tx, email: string) {
   return db.user.findUnique({ where: { email } })
 }
+
+export function getPublicUser(db: Tx, id: string) {
+  return db.user.findUnique({ where: { id }, select: { id: true, email: true, displayName: true } })
+}

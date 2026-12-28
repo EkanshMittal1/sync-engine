@@ -1,10 +1,11 @@
 'use client'
 import { useEffect, useState } from 'react'
 import type { DocumentPage } from '@sync/schemas'
-import { api } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 
 export default function Documents() {
   const [page, setPage] = useState<DocumentPage>()
+  const [unavailable, setUnavailable] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
@@ -12,14 +13,17 @@ export default function Documents() {
       (data) => {
         if (active) setPage(data)
       },
-      () => {
-        if (active) setFailed(true)
+      (error) => {
+        if (!active) return
+        if (error instanceof ApiError && error.status === 404) setUnavailable(true)
+        else setFailed(true)
       },
     )
     return () => {
       active = false
     }
   }, [])
+  if (unavailable) return <p role="status">Document access is unavailable.</p>
   if (failed)
     return (
       <div role="alert">

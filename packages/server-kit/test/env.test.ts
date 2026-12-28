@@ -75,3 +75,12 @@ it('reports all invalid keys without disclosing connection strings', () => {
     /^Invalid environment variables DATABASE_URL, REDIS_URL$/,
   )
 })
+
+it('selects a cookie name compatible with the deployment environment', () => {
+  const local = { ...sample, SESSION_COOKIE_NAME: undefined }
+  expect(loadEnv(serverEnv, local).SESSION_COOKIE_NAME).toBe('sid')
+  expect(
+    loadEnv(serverEnv, { ...local, NODE_ENV: 'production', APP_ORIGIN: 'https://example.org' })
+      .SESSION_COOKIE_NAME,
+  ).toBe('__Host-sid')
+})

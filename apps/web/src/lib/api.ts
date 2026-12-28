@@ -20,23 +20,32 @@ async function request<T>(
   path: string,
   schema: { parse(value: unknown): T },
   body?: unknown,
+  method = body === undefined ? 'GET' : 'POST',
 ): Promise<T> {
   const response = await fetch('/api/v1' + path, {
+    method,
     credentials: 'same-origin',
     cache: 'no-store',
     redirect: 'error',
     ...(body === undefined
       ? {}
       : {
-          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         }),
   })
-  if (response.status === 401 && path !== '/auth/login') window.location.replace('/login')
+  if (response.status === 204) return schema.parse(undefined)
+  if (response.status === 401 && !['/login', '/register'].includes(window.location.pathname))
+    window.location.replace('/login')
   const data: unknown = await response.json()
   if (!response.ok) throw new ApiError(response.status, ErrorBody.parse(data).error)
   return schema.parse(data)
+}
+
+const emptyResponse = {
+  parse(value: unknown) {
+    if (value !== undefined) throw new Error('Expected an empty response')
+  },
 }
 
 export const api = {
@@ -45,6 +54,8 @@ export const api = {
     register: (body: RegisterBody) =>
       request('/auth/register', UserResponse, RegisterBody.parse(body)),
     me: () => request('/auth/me', UserResponse),
+    logout: () => request('/auth/logout', emptyResponse, undefined, 'POST'),
+    logoutAll: () => request('/auth/logout-all', emptyResponse, undefined, 'POST'),
   },
   documents: {
     list: (query: { cursor?: string; limit?: number } = {}) => {

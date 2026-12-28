@@ -18,7 +18,7 @@ export const serverEnv = z
     SESSION_COOKIE_NAME: z
       .string()
       .regex(/^[a-zA-Z0-9_-]+$/)
-      .default('__Host-sid'),
+      .optional(),
     SESSION_TTL_SECONDS: positive.default(604800),
     SESSION_IDLE_SECONDS: positive.default(86400),
     TRUST_PROXY_CIDR: z.string().refine((value) => {
@@ -33,12 +33,19 @@ export const serverEnv = z
     API_PORT: port.default(4000),
     SYNC_PORT: port.default(4001),
   })
+  .transform((env) => ({
+    ...env,
+    SESSION_COOKIE_NAME:
+      env.SESSION_COOKIE_NAME ?? (env.NODE_ENV === 'production' ? '__Host-sid' : 'sid'),
+  }))
   .superRefine((env, ctx) => {
     const issue = (key: string, message: string) =>
       ctx.addIssue({ code: 'custom', path: [key], message })
     if (env.SESSION_IDLE_SECONDS > env.SESSION_TTL_SECONDS)
       issue('SESSION_IDLE_SECONDS', 'Exceeds session lifetime')
     if (env.API_PORT === env.SYNC_PORT) issue('SYNC_PORT', 'Choose distinct ports')
+    if (env.NODE_ENV !== 'production' && env.SESSION_COOKIE_NAME !== 'sid')
+      issue('SESSION_COOKIE_NAME', 'Expected sid')
     if (env.NODE_ENV === 'production') {
       if (!env.APP_ORIGIN.startsWith('https://')) issue('APP_ORIGIN', 'HTTPS required')
       if (env.SESSION_COOKIE_NAME !== '__Host-sid')

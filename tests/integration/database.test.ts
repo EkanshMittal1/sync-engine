@@ -1,10 +1,8 @@
-import { execFileSync } from 'node:child_process'
+import { startPostgres } from '../support/postgres.js'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { Network, type StartedNetwork } from 'testcontainers'
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 import request from 'supertest'
 import * as Y from 'yjs'
 import { buildApp } from '../../apps/api/dist/index.js'
@@ -25,8 +23,7 @@ import {
   type Db,
 } from '../../packages/db/dist/index.js'
 
-let network: StartedNetwork
-let container: StartedPostgreSqlContainer
+let postgres: Awaited<ReturnType<typeof startPostgres>>
 let db: Db
 let migratorUrl: string
 let ownerId: string
@@ -40,48 +37,12 @@ const append = (documentId: string, data: Uint8Array<ArrayBuffer>, actorId = own
   appendUpdate(db, { documentId, data, actorId })
 
 beforeAll(async () => {
-  // Docker Desktop on Linux uses a per-user socket outside the VM.
-  if (!process.env.DOCKER_HOST) {
-    const inspect = (format: string) =>
-      execFileSync('docker', ['context', 'inspect', '--format', format], {
-        encoding: 'utf8',
-      }).trim()
-    process.env.DOCKER_HOST = inspect('{{.Endpoints.docker.Host}}')
-    if (inspect('{{.Name}}') === 'desktop-linux')
-      process.env.TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE = '/var/run/docker.sock'
-  }
-  const migrator = secret(),
-    app = secret()
-  network = await new Network().start()
-  container = await new PostgreSqlContainer('postgres:18')
-    .withNetwork(network)
-    .withDatabase('folio_test')
-    .withUsername('postgres')
-    .withPassword(secret())
-    .withEnvironment({ MIGRATOR_PASSWORD: migrator, APP_PASSWORD: app })
-    .withCopyFilesToContainer([
-      {
-        source: 'infra/sql/roles.sql',
-        target: '/docker-entrypoint-initdb.d/roles.sql',
-        mode: 0o644,
-      },
-    ])
-    .start()
-  const url = (name: string, password: string) => {
-    const target = new URL(container.getConnectionUri())
-    target.username = name
-    target.password = password
-    return target.href
-  }
-  appUrl = url('app', app)
-  migratorUrl = url('migrator', migrator)
+  postgres = await startPostgres()
+  appUrl = postgres.appUrl
+  migratorUrl = postgres.migratorUrl
   db = createDb(appUrl, 10)
   expect(await db.$queryRaw`SELECT tablename FROM pg_tables WHERE schemaname='public'`).toEqual([])
-  execFileSync('node_modules/.bin/prisma', ['migrate', 'deploy'], {
-    cwd: 'packages/db',
-    env: { ...process.env, DATABASE_URL: migratorUrl },
-    stdio: 'pipe',
-  })
+  postgres.deploy()
   ownerId = (await user('owner@example.org')).id
   otherId = (await user('other@example.org')).id
 }, 120000)
@@ -90,11 +51,7 @@ afterAll(async () => {
   try {
     await db?.$disconnect()
   } finally {
-    try {
-      await container?.stop()
-    } finally {
-      await network?.stop()
-    }
+    await postgres?.stop()
   }
 }, 30000)
 

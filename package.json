@@ -11,10 +11,11 @@
     "build": "pnpm db:generate && tsc -b && pnpm --filter @sync/web build",
     "lint": "eslint .",
     "typecheck": "pnpm db:generate && tsc -b && tsc --noEmit -p apps/web && tsc -p tsconfig.test.json",
-    "test": "tsc -b packages/schemas packages/server-kit && vitest run --config vitest.unit.config.ts",
+    "test": "pnpm db:generate && tsc -b packages/schemas packages/server-kit packages/auth && vitest run --config vitest.unit.config.ts",
     "test:integration": "pnpm db:generate && tsc -b apps/api && vitest run tests/integration",
     "test:e2e": "playwright test tests/e2e",
     "test:phase2": "playwright test --config playwright.phase2.ts",
+    "test:phase5": "pnpm db:generate && tsc -b apps/api && playwright test --config playwright.phase5.ts",
     "format": "prettier --write .",
     "scan:secrets": "gitleaks git --redact --log-opts=--all && gitleaks dir --redact .",
     "db:generate": "pnpm --filter @sync/db exec prisma generate"

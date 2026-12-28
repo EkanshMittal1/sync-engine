@@ -6,6 +6,8 @@
     "jsx": "react-jsx"
   },
   "include": [
+    "tests/e2e/**/*.ts",
+    "playwright.phase5.ts",
     "tests/integration/**/*.ts",
     "packages/db/prisma.config.ts",
     "apps/*/test/**/*",

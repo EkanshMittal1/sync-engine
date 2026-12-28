@@ -1,3 +1,8 @@
+import cookie from '@fastify/cookie'
+import rateLimit from '@fastify/rate-limit'
+import type { Db } from '@sync/db'
+import type { Revocation } from './services/authService.js'
+import { authRoutes } from './routes/auth.js'
 import { randomUUID } from 'node:crypto'
 import Fastify, { LogController, type FastifyInstance, type FastifyBaseLogger } from 'fastify'
 import helmet from '@fastify/helmet'
@@ -7,12 +12,20 @@ import { installOriginCheck } from './plugins/originCheck.js'
 import { healthRoutes, type HealthChecks } from './routes/health.js'
 
 export interface AppDependencies {
+  db?: Db
+  publishRevocation?: (event: Revocation) => Promise<void>
   env: ServerEnv
   logger?: FastifyBaseLogger
   checks?: HealthChecks
 }
 
-export function buildApp({ env, logger, checks = {} }: AppDependencies): FastifyInstance {
+export function buildApp({
+  env,
+  logger,
+  checks = {},
+  db,
+  publishRevocation,
+}: AppDependencies): FastifyInstance {
   const app = Fastify({
     loggerInstance: logger ?? createLogger(env.LOG_LEVEL),
     logController: new LogController({
@@ -51,5 +64,15 @@ export function buildApp({ env, logger, checks = {} }: AppDependencies): Fastify
     })
   })
   app.register(healthRoutes, checks)
+  if (db) {
+    app.register(cookie)
+    app.register(rateLimit, { global: false })
+    app.register(authRoutes, {
+      prefix: '/api/v1/auth',
+      env,
+      db,
+      ...(publishRevocation ? { publishRevocation } : {}),
+    })
+  }
   return app
 }
