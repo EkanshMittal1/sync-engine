@@ -5,5 +5,10 @@
     "noEmit": true,
     "jsx": "react-jsx"
   },
-  "include": ["apps/*/test/**/*", "packages/*/test/**/*", "vitest.unit.config.ts"]
+  "include": [
+    "apps/*/test/**/*",
+    "packages/*/test/**/*",
+    "vitest.unit.config.ts",
+    "playwright.phase2.ts"
+  ]
 }

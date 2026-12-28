@@ -1,0 +1,44 @@
+'use client'
+import { useEffect, useState } from 'react'
+import type { DocumentPage } from '@sync/schemas'
+import { api } from '../lib/api'
+
+export default function Documents() {
+  const [page, setPage] = useState<DocumentPage>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    api.documents.list().then(
+      (data) => {
+        if (active) setPage(data)
+      },
+      () => {
+        if (active) setFailed(true)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [])
+  if (failed)
+    return (
+      <div role="alert">
+        <p>We couldn’t load your documents.</p>
+        <button className="primary mt-4" onClick={() => window.location.reload()}>
+          Try again
+        </button>
+      </div>
+    )
+  if (!page) return <p role="status">Loading documents…</p>
+  if (!page.items.length) return <p>No documents yet.</p>
+  return (
+    <ul className="divide-y divide-slate-200">
+      {page.items.map((doc) => (
+        <li key={doc.id} className="flex items-center justify-between gap-4 py-5">
+          <strong className="break-all">{doc.title}</strong>
+          <span className="text-sm">{doc.role}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}

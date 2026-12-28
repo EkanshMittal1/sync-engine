@@ -1,8 +1,8 @@
 # Collaborative Sync Engine
 
-Phase 1 of 23 establishes the TypeScript workspace for a real-time collaborative editor.
-The server configuration validator is implemented. The applications have empty entry points.
-No running database, Redis instance, browser, or credentials are needed for this checkpoint.
+Phase 2 adds the Next.js interface for Folio. Login, registration and documents
+use the versioned API. The backend is scheduled for later phases. Without it,
+valid submissions and document requests show an error. No local accounts are created.
 
 ## Set up a clone
 
@@ -19,7 +19,19 @@ gitleaks version
 pnpm install --frozen-lockfile --strict-peer-dependencies
 ```
 
-## Verify Phase 1
+## Preview the web application
+
+Run `pnpm --filter @sync/web dev` and open http://localhost:3000/login.
+The other routes are `/register` and `/documents`. Development forwards `/api/*`
+to localhost:4000. Set NEXT_PUBLIC_WS_URL in development to override the
+default ws://localhost:4001 CSP origin.
+
+For a standalone preview run `pnpm build` then
+`HOSTNAME=127.0.0.1 PORT=3000 pnpm --filter @sync/web start`.
+Production expects same-origin API routing at the reverse proxy.
+Set APP_ORIGIN to the public HTTPS origin behind TLS termination.
+
+## Verify Phases 1 and 2
 
 ```sh
 pnpm build
@@ -28,18 +40,22 @@ pnpm typecheck
 pnpm test
 pnpm why -r yjs
 pnpm scan:secrets
+pnpm exec playwright install chromium --only-shell
+pnpm test:phase2
 ```
 
 - The build compiles the server applications and shared packages to their local
-  `dist/` directories. The web workspace runs a no-output TypeScript check.
+  `dist/` directories. Next.js builds a standalone server and copies its static assets.
 - Type checking also covers test files and the Vitest configuration without emitting test code.
-- Vitest has nine workspace projects. Only server-kit currently has tests.
+- Vitest has nine workspace projects. Web and server-kit have unit tests.
   Run `pnpm test --project packages/server-kit` to select it.
 - Expect one Yjs version, 13.6.33. The workspace override keeps the dependency graph consistent.
 - Gitleaks checks all local Git refs and the working directory with redacted output.
   Run it before committing. A finding exits with an error. Investigate locally and rotate
   any exposed credentials. Generated output and installed dependencies are excluded.
-- Development, integration and end-to-end commands are reserved for later phases.
+- The Phase 2 Chromium suite starts the built server on 127.0.0.1:3172.
+  Browser tests intercept API calls to exercise contracts without a backend.
+  Full integration and end-to-end commands are reserved for later phases.
 
 ## Workspace map
 

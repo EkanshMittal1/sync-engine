@@ -7,7 +7,7 @@
     "composite": false,
     "noEmit": true
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "next.config.ts", "next-env.d.ts", ".next/types/**/*.ts"],
   "references": [
     {
       "path": "../../packages/schemas"

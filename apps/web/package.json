@@ -4,8 +4,9 @@
   "type": "module",
   "version": "0.1.0",
   "scripts": {
-    "build": "tsc --noEmit",
-    "dev": "next dev"
+    "build": "next build && node copy-static.mjs",
+    "start": "node .next/standalone/apps/web/server.js",
+    "dev": "tsc -b ../../packages/schemas && next dev"
   },
   "dependencies": {
     "next": "16.5.3",
