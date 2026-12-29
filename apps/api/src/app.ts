@@ -1,3 +1,6 @@
+import { createLimits } from './plugins/rateLimit.js'
+import { memberRoutes } from './routes/members.js'
+import type { MemberChanged } from './services/memberService.js'
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import type { Db } from '@sync/db'
@@ -12,6 +15,7 @@ import { installOriginCheck } from './plugins/originCheck.js'
 import { healthRoutes, type HealthChecks } from './routes/health.js'
 
 export interface AppDependencies {
+  publishMemberChanged?: (event: MemberChanged) => Promise<void>
   db?: Db
   publishRevocation?: (event: Revocation) => Promise<void>
   env: ServerEnv
@@ -25,6 +29,7 @@ export function buildApp({
   checks = {},
   db,
   publishRevocation,
+  publishMemberChanged,
 }: AppDependencies): FastifyInstance {
   const app = Fastify({
     loggerInstance: logger ?? createLogger(env.LOG_LEVEL),
@@ -67,11 +72,22 @@ export function buildApp({
   if (db) {
     app.register(cookie)
     app.register(rateLimit, { global: false })
-    app.register(authRoutes, {
-      prefix: '/api/v1/auth',
-      env,
-      db,
-      ...(publishRevocation ? { publishRevocation } : {}),
+    app.register(async (scope) => {
+      const limits = createLimits(scope)
+      scope.register(memberRoutes, {
+        prefix: '/api/v1/documents',
+        db,
+        env,
+        limits,
+        ...(publishMemberChanged ? { publishMemberChanged } : {}),
+      })
+      scope.register(authRoutes, {
+        limits,
+        prefix: '/api/v1/auth',
+        env,
+        db,
+        ...(publishRevocation ? { publishRevocation } : {}),
+      })
     })
   }
   return app

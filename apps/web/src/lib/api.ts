@@ -1,4 +1,9 @@
 import {
+  AddMemberBody,
+  ChangeRoleBody,
+  MemberDto,
+  MemberList,
+  Uuid,
   DocumentPage,
   ErrorBody,
   ListQuery,
@@ -48,7 +53,25 @@ const emptyResponse = {
   },
 }
 
+function memberPath(id: string) {
+  return '/documents/' + Uuid.parse(id) + '/members'
+}
+
 export const api = {
+  members: {
+    list: (id: string) => request(memberPath(id), MemberList),
+    add: (id: string, body: AddMemberBody) =>
+      request(memberPath(id), MemberDto, AddMemberBody.parse(body)),
+    change: (id: string, userId: string, body: ChangeRoleBody) =>
+      request(
+        memberPath(id) + '/' + Uuid.parse(userId),
+        MemberDto,
+        ChangeRoleBody.parse(body),
+        'PATCH',
+      ),
+    remove: (id: string, userId: string) =>
+      request(memberPath(id) + '/' + Uuid.parse(userId), emptyResponse, undefined, 'DELETE'),
+  },
   auth: {
     login: (body: LoginBody) => request('/auth/login', UserResponse, LoginBody.parse(body)),
     register: (body: RegisterBody) =>

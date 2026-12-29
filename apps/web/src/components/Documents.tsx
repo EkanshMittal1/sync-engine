@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import type { DocumentPage } from '@sync/schemas'
+import ShareDialog from './ShareDialog'
 import { api, ApiError } from '../lib/api'
 
 export default function Documents() {
@@ -40,7 +41,22 @@ export default function Documents() {
       {page.items.map((doc) => (
         <li key={doc.id} className="flex items-center justify-between gap-4 py-5">
           <strong className="break-all">{doc.title}</strong>
-          <span className="text-sm">{doc.role}</span>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden text-sm sm:inline">{doc.role}</span>
+            <ShareDialog
+              documentId={doc.id}
+              title={doc.title}
+              onLeave={() =>
+                setPage(
+                  (current) =>
+                    current && {
+                      ...current,
+                      items: current.items.filter((item) => item.id !== doc.id),
+                    },
+                )
+              }
+            />
+          </div>
         </li>
       ))}
     </ul>

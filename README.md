@@ -1,8 +1,17 @@
 # Collaborative Sync Engine
 
-Phase 5 connects the Folio account forms to the Fastify API and PostgreSQL.
-Registration, login, current sessions and both sign-out actions are available.
-Document access remains unavailable until the document routes are implemented.
+Phase 6 adds document permissions and sharing to Folio. For an existing
+document, sign in and open `/documents?share=<document UUID>`, then select
+**Share**. Document listing and creation are reserved for Phase 7.
+
+All members can see member emails. Owners can add existing accounts, change
+non-owner roles and remove people. Editors and viewers can leave. The add
+endpoint distinguishes unknown accounts, a deliberate trade-off bounded by
+20 attempts per user per hour. The 50-member cap includes the owner.
+
+Membership writes lock the document before checking the caller and target.
+Role changes and removals invoke the optional member.changed publisher after
+commit. Distributed delivery and socket enforcement await Redis and WebSockets.
 
 ## Set up a clone
 
@@ -82,7 +91,7 @@ refresh the other to confirm it remains signed in. Sign back in and choose
 The API uses an HttpOnly session cookie. Use the browser's cookie inspector to check
 attributes without copying the value. See [authentication decisions](docs/decisions/005-auth.md).
 
-## Verify Phases 1–5
+## Verify Phases 1–6
 
 ```sh
 pnpm build
@@ -108,7 +117,7 @@ pnpm test:phase5
   any exposed credentials. Generated output and installed dependencies are excluded.
 - The Phase 2 Chromium suite starts the built server on 127.0.0.1:3172.
   Browser tests intercept API calls to exercise contracts without a backend.
-- The Phase 5 Chromium suite uses Next.js on 127.0.0.1:3175, Fastify on
+- The Phase 5–6 Chromium suite uses Next.js on 127.0.0.1:3175, Fastify on
   127.0.0.1:4175 and a dedicated PostgreSQL 18 Testcontainer. No API requests
   are intercepted. Run after the regular build and with Docker available.
 - Integration tests use the active Docker context and disposable PostgreSQL 18

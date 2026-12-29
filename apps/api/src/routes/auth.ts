@@ -1,36 +1,24 @@
+import { parseBody } from '../plugins/validation.js'
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import { cookieOptions } from '@sync/auth'
 import type { Db } from '@sync/db'
 import { RegisterBody, LoginBody, UserResponse } from '@sync/schemas'
 import { AppError, type ServerEnv } from '@sync/server-kit'
-import { authLimits } from '../plugins/rateLimit.js'
+import type { ApiLimits } from '../plugins/rateLimit.js'
 import { requireSession } from '../plugins/session.js'
 import { register, login, currentUser, logout, type Revocation } from '../services/authService.js'
 
 interface Options {
+  limits: ApiLimits
   db: Db
   env: ServerEnv
   publishRevocation?: (event: Revocation) => Promise<void>
 }
 
-function parseBody<T>(
-  result:
-    | { success: true; data: T }
-    | {
-        success: false
-        error: { issues: readonly { path: PropertyKey[]; code: string; message: string }[] }
-      },
-): T {
-  if (result.success) return result.data
-  const details = result.error.issues.map((issue) => ({
-    path: issue.path.join('.'),
-    message: issue.code === 'unrecognized_keys' ? 'Unexpected field' : issue.message,
-  }))
-  throw new AppError(400, 'VALIDATION', 'Invalid request', details)
-}
-
-export async function authRoutes(app: FastifyInstance, { db, env, publishRevocation }: Options) {
-  const limits = authLimits(app)
+export async function authRoutes(
+  app: FastifyInstance,
+  { db, env, limits, publishRevocation }: Options,
+) {
   const name = env.SESSION_COOKIE_NAME
   const options = cookieOptions(env)
   app.addHook('onRequest', async (req, reply) => {

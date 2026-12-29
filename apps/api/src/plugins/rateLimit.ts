@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { AppError } from '@sync/server-kit'
 
-export function authLimits(app: FastifyInstance) {
+export function createLimits(app: FastifyInstance) {
   const keys = new WeakMap<FastifyRequest, string>()
   function limit(max: number, timeWindow: number) {
     const check = app.createRateLimit({
@@ -19,6 +19,9 @@ export function authLimits(app: FastifyInstance) {
     }
   }
   return {
+    addMember: limit(20, 3600000),
+    changeMember: limit(60, 60000),
+    removeMember: limit(60, 60000),
     register: limit(5, 3600000),
     loginIp: limit(20, 60000),
     loginAccount: limit(5, 60000),
@@ -26,3 +29,5 @@ export function authLimits(app: FastifyInstance) {
     logoutAll: limit(5, 3600000),
   }
 }
+
+export type ApiLimits = ReturnType<typeof createLimits>

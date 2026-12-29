@@ -4,7 +4,7 @@ import { parseEnv } from 'node:util'
 import { readFileSync } from 'node:fs'
 import { startPostgres } from '../support/postgres.js'
 import { buildApp } from '../../apps/api/dist/index.js'
-import { createDb, type Db } from '../../packages/db/dist/index.js'
+import { createDb, createDocument, type Db } from '../../packages/db/dist/index.js'
 import { loadEnv, serverEnv } from '../../packages/server-kit/dist/index.js'
 
 let postgres: Awaited<ReturnType<typeof startPostgres>>
@@ -90,4 +90,60 @@ test('expired session redirects on refresh', async ({ page }) => {
   await db.session.updateMany({ where: { user: { email } }, data: { expiresAt: new Date(0) } })
   await page.reload()
   await expect(page).toHaveURL(/\/login$/)
+})
+
+test('sharing uses real memberships for owner actions and self-removal', async ({
+  page,
+  browser,
+}) => {
+  const register = async (target: typeof page, name: string) => {
+    const email = randomUUID() + '@example.org'
+    await target.goto('/register')
+    await target.getByLabel('Display name').fill(name)
+    await target.getByLabel('Email address').fill(email)
+    await target.locator('#password').fill(randomUUID())
+    await target.getByRole('button', { name: 'Create account' }).click()
+    await expect(target.getByText(name)).toBeVisible()
+    return db.user.findUniqueOrThrow({ where: { email }, select: { email: true, id: true } })
+  }
+  const owner = await register(page, 'Sharing owner')
+  const other = await browser.newPage({
+    baseURL: new URL(page.url()).origin,
+    viewport: { width: 360, height: 760 },
+  })
+  try {
+    const member = await register(other, 'Sharing viewer')
+    const { id } = await createDocument(db, { ownerId: owner.id, title: 'Sharing test' })
+    const link = '/documents?share=' + id
+    await page.goto(link)
+    await page.getByRole('button', { name: 'Share' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText(/all members can see/i)).toBeVisible()
+    await dialog.getByLabel('Member email').fill(member.email)
+    await dialog.getByRole('button', { name: 'Add' }).click()
+    const role = dialog.getByLabel('Role for ' + member.email)
+    await expect(role).toHaveValue('VIEWER')
+    await role.selectOption('EDITOR')
+    await expect(role).toHaveValue('EDITOR')
+    await other.goto(link)
+    await other.getByRole('button', { name: 'Share' }).click()
+    const mobile = other.getByRole('dialog')
+    await expect(mobile.getByText(owner.email)).toBeVisible()
+    await expect(mobile.getByRole('combobox')).toHaveCount(0)
+    await expect(mobile.getByRole('button', { name: 'Remove' })).toHaveCount(0)
+    await mobile.getByRole('button', { name: 'Leave' }).click()
+    await mobile.getByRole('button', { name: 'Confirm leave' }).click()
+    await expect(other).toHaveURL(/\/documents$/)
+    await dialog.getByLabel('Close sharing').click()
+    await page.getByRole('button', { name: 'Share' }).click()
+    await expect(dialog.getByLabel('Member email')).toBeVisible()
+    await expect(dialog.getByText(member.email)).toHaveCount(0)
+    await dialog.getByLabel('Member email').fill(member.email)
+    await dialog.getByRole('button', { name: 'Add' }).click()
+    await dialog.getByRole('button', { name: 'Remove' }).click()
+    await dialog.getByRole('button', { name: 'Confirm removal' }).click()
+    await expect(dialog.getByText(member.email)).toHaveCount(0)
+  } finally {
+    await other.close()
+  }
 })
